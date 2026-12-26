@@ -1,0 +1,1109 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChronoFlow — Tarefas Diárias & Alarmes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            neon: {
+              purple: '#a855f7',
+              blue: '#3b82f6',
+              cyan: '#06b6d4',
+              pink: '#ec4899',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e'
+            }
+          },
+          animation: {
+            'pulse-glow': 'pulseGlow 1.5s ease-in-out infinite',
+            'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+            'fade-in': 'fadeIn 0.2s ease-out',
+            'ring': 'ring 0.6s ease-in-out infinite',
+          },
+          keyframes: {
+            pulseGlow: {
+              '0%, 100%': { boxShadow: '0 0 20px rgba(168, 85, 247, 0.45), 0 0 40px rgba(59, 130, 246, 0.25)' },
+              '50%': { boxShadow: '0 0 35px rgba(244, 63, 94, 0.75), 0 0 60px rgba(168, 85, 247, 0.55)' },
+            },
+            slideUp: {
+              '0%': { opacity: 0, transform: 'translateY(24px) scale(0.97)' },
+              '100%': { opacity: 1, transform: 'translateY(0) scale(1)' },
+            },
+            fadeIn: {
+              '0%': { opacity: 0 },
+              '100%': { opacity: 1 },
+            },
+            ring: {
+              '0%, 100%': { transform: 'rotate(0deg)' },
+              '15%': { transform: 'rotate(14deg)' },
+              '30%': { transform: 'rotate(-14deg)' },
+              '45%': { transform: 'rotate(10deg)' },
+              '60%': { transform: 'rotate(-10deg)' },
+              '75%': { transform: 'rotate(4deg)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Fundo com gradientes suaves neon e estilo glassmorphism */
+    body {
+      background-color: #07070c;
+      background-image:
+        radial-gradient(at 10% 10%, rgba(168, 85, 247, 0.16) 0px, transparent 45%),
+        radial-gradient(at 90% 15%, rgba(59, 130, 246, 0.14) 0px, transparent 45%),
+        radial-gradient(at 50% 95%, rgba(6, 182, 212, 0.10) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .glass {
+      background: rgba(18, 18, 30, 0.68);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(24, 24, 39, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: all 0.22s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(168, 85, 247, 0.35);
+      transform: translateY(-1px);
+    }
+
+    /* Scrollbar discreta */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Input date/time ícone claro no dark mode */
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85) sepia(0.2) saturate(2) hue-rotate(210deg);
+      cursor: pointer;
+    }
+
+    /* Efeito de conclusão */
+    .task-completing {
+      transform: scale(0.96);
+      opacity: 0.4;
+      transition: all 0.28s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-purple-500/30 selection:text-purple-200 pb-28">
+
+  <!-- Cabeçalho Fixo com Glassmorphism e Relógio Digital -->
+  <header class="sticky top-0 z-30 glass border-b border-white/10">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <!-- Logo & Saudação -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 via-indigo-500 to-blue-500 flex items-center justify-center shadow-lg shadow-purple-500/25 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-white via-purple-200 to-blue-300 bg-clip-text text-transparent">
+            ChronoFlow
+          </h1>
+          <p id="header-date" class="text-[11px] sm:text-xs text-slate-400 capitalize leading-tight">
+            Carregando data...
+          </p>
+        </div>
+      </div>
+
+      <!-- Relógio Digital + Botão Configurações -->
+      <div class="flex items-center gap-2.5">
+        <div class="px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 font-mono text-sm sm:text-base font-bold text-cyan-300 tracking-wider shadow-inner">
+          <span id="digital-clock">00:00:00</span>
+        </div>
+        <button id="btn-settings" title="Configurações e Som" class="p-2.5 rounded-xl glass hover:bg-white/10 text-slate-300 hover:text-purple-300 transition active:scale-95">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-3xl w-full mx-auto px-4 pt-5 flex-1 flex flex-col gap-5">
+
+    <!-- Banner de Permissão de Áudio / Notificação (discreto) -->
+    <div id="status-banner" class="hidden glass-card rounded-2xl p-3 flex items-center justify-between gap-3 border border-purple-500/30 bg-purple-500/10">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm text-purple-200">
+        <svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+        <span>Ative as notificações para receber alertas mesmo com a aba em segundo plano.</span>
+      </div>
+      <button id="btn-enable-notif" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold transition shrink-0">
+        Ativar
+      </button>
+    </div>
+
+    <!-- Card de Progresso Diário -->
+    <section class="glass-card rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+      <div class="absolute -top-12 -right-12 w-36 h-36 bg-purple-600/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="flex items-end justify-between gap-3 mb-3">
+        <div>
+          <span class="text-xs font-medium uppercase tracking-wider text-purple-300/80">Progresso de Hoje</span>
+          <h2 id="progress-title" class="text-xl sm:text-2xl font-bold text-white mt-0.5">
+            0 de 0 tarefas
+          </h2>
+        </div>
+        <div id="progress-percent" class="text-2xl sm:text-3xl font-extrabold font-mono bg-gradient-to-r from-cyan-300 to-purple-400 bg-clip-text text-transparent">
+          0%
+        </div>
+      </div>
+      <!-- Barra de Progresso -->
+      <div class="w-full h-3 rounded-full bg-white/10 overflow-hidden p-0.5">
+        <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-purple-500 via-blue-500 to-cyan-400 transition-all duration-500 shadow-[0_0_12px_rgba(168,85,247,0.6)]" style="width: 0%"></div>
+      </div>
+      <!-- Mini estatísticas -->
+      <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/5 text-center">
+        <div class="rounded-xl bg-white/5 py-2 px-1">
+          <p class="text-[11px] text-slate-400">Pendentes</p>
+          <p id="stat-pending" class="text-base font-bold text-blue-300 font-mono">0</p>
+        </div>
+        <div class="rounded-xl bg-white/5 py-2 px-1">
+          <p class="text-[11px] text-slate-400">Atrasadas</p>
+          <p id="stat-overdue" class="text-base font-bold text-rose-400 font-mono">0</p>
+        </div>
+        <div class="rounded-xl bg-white/5 py-2 px-1">
+          <p class="text-[11px] text-slate-400">Recorrentes</p>
+          <p id="stat-recurring" class="text-base font-bold text-purple-300 font-mono">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filtros (Pills Horizontais) -->
+    <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" aria-label="Filtros de tarefas">
+      <button data-filter="today" class="filter-btn active px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95">
+        Hoje
+      </button>
+      <button data-filter="upcoming" class="filter-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95">
+        Próximas
+      </button>
+      <button data-filter="overdue" class="filter-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95">
+        Atrasadas
+      </button>
+      <button data-filter="all" class="filter-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95">
+        Todas
+      </button>
+      <button data-filter="completed" class="filter-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95">
+        Concluídas
+      </button>
+    </nav>
+
+    <!-- Lista de Tarefas -->
+    <section id="tasks-container" class="flex flex-col gap-3">
+      <!-- Renderizado via JS -->
+    </section>
+
+    <!-- Estado Vazio -->
+    <div id="empty-state" class="hidden glass-card rounded-3xl p-8 text-center flex flex-col items-center justify-center gap-3 my-4">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 border border-white/10 flex items-center justify-center">
+        <svg class="w-8 h-8 text-purple-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-white">Nenhuma tarefa por aqui</h3>
+      <p id="empty-subtitle" class="text-xs sm:text-sm text-slate-400 max-w-xs">
+        Toque no botão <span class="text-purple-300 font-semibold">+</span> para adicionar sua próxima tarefa com alarme e recorrência.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- Botão Flutuante (FAB) estilo Android -->
+  <button id="fab-add" aria-label="Nova Tarefa"
+    class="fixed bottom-6 right-5 sm:right-8 z-30 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-500 text-white shadow-[0_8px_30px_rgba(139,92,246,0.55)] hover:shadow-[0_10px_38px_rgba(59,130,246,0.7)] flex items-center justify-center transition transform hover:scale-105 active:scale-95 border border-white/20">
+    <svg class="w-7 h-7 sm:w-8 sm:h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+    </svg>
+  </button>
+
+  <!-- Modal: Criar / Editar Tarefa -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 animate-fade-in">
+    <div class="glass w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-white/15 shadow-2xl overflow-hidden animate-slide-up max-h-[92vh] flex flex-col">
+      <!-- Topo do Modal -->
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+          Nova Tarefa
+        </h3>
+        <button id="btn-close-modal" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Formulário -->
+      <form id="task-form" class="p-5 overflow-y-auto flex flex-col gap-4">
+        <input type="hidden" id="task-id" />
+
+        <!-- Título -->
+        <div>
+          <label for="task-title" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Título da Tarefa *</label>
+          <input id="task-title" type="text" required placeholder="Ex: Tomar vitamina, Regar plantas..."
+            class="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/10 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none text-white placeholder-slate-500 text-sm transition" />
+        </div>
+
+        <!-- Descrição -->
+        <div>
+          <label for="task-desc" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Descrição (opcional)</label>
+          <textarea id="task-desc" rows="2" placeholder="Detalhes extras, observações..."
+            class="w-full px-4 py-2.5 rounded-2xl bg-black/40 border border-white/10 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none text-white placeholder-slate-500 text-sm resize-none transition"></textarea>
+        </div>
+
+        <!-- Data e Hora -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="task-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Data *</label>
+            <input id="task-date" type="date" required
+              class="w-full px-3.5 py-3 rounded-2xl bg-black/40 border border-white/10 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none text-white text-sm transition" />
+          </div>
+          <div>
+            <label for="task-time" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Horário *</label>
+            <input id="task-time" type="time" required
+              class="w-full px-3.5 py-3 rounded-2xl bg-black/40 border border-white/10 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none text-white text-sm transition" />
+          </div>
+        </div>
+
+        <!-- Aviso Antecipado & Categoria -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="task-reminder" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Aviso Antecipado</label>
+            <select id="task-reminder"
+              class="w-full px-3.5 py-3 rounded-2xl bg-[#11111e] border border-white/10 focus:border-purple-500 outline-none text-white text-sm transition">
+              <option value="0">Na hora exata</option>
+              <option value="5">5 min antes</option>
+              <option value="10">10 min antes</option>
+              <option value="15">15 min antes</option>
+              <option value="20">20 min antes</option>
+              <option value="30">30 min antes</option>
+              <option value="60">1 hora antes</option>
+            </select>
+          </div>
+          <div>
+            <label for="task-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Categoria</label>
+            <select id="task-category"
+              class="w-full px-3.5 py-3 rounded-2xl bg-[#11111e] border border-white/10 focus:border-purple-500 outline-none text-white text-sm transition">
+              <option value="pessoal">Pessoal</option>
+              <option value="trabalho">Trabalho</option>
+              <option value="saude">Saúde</option>
+              <option value="casa">Casa</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Recorrência Personalizada -->
+        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex flex-col gap-3">
+          <div>
+            <label for="task-recurrence" class="block text-xs font-semibold uppercase tracking-wider text-purple-300 mb-1.5">Repetição / Recorrência</label>
+            <select id="task-recurrence"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#11111e] border border-white/10 focus:border-purple-500 outline-none text-white text-sm transition">
+              <option value="none">Nenhuma (tarefa única)</option>
+              <option value="daily">Diária (todo dia)</option>
+              <option value="weekly">Semanal (a cada 7 dias)</option>
+              <option value="monthly">Mensal</option>
+              <option value="custom">A cada X dias (personalizado)</option>
+            </select>
+          </div>
+          <!-- Campo dinâmico para X dias -->
+          <div id="custom-days-wrapper" class="hidden flex items-center gap-3 pt-1">
+            <span class="text-sm text-slate-300">Repetir a cada</span>
+            <input id="task-custom-days" type="number" min="1" max="365" value="4"
+              class="w-20 px-3 py-2 rounded-xl bg-black/50 border border-purple-500/50 text-center font-mono font-bold text-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-500/40" />
+            <span class="text-sm text-slate-300">dia(s)</span>
+          </div>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="flex items-center gap-3 pt-2">
+          <button type="button" id="btn-cancel-modal" class="flex-1 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-slate-300 font-semibold text-sm transition">
+            Cancelar
+          </button>
+          <button type="submit" class="flex-[1.5] py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-purple-500/30 transition active:scale-95">
+            Salvar Tarefa
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Configurações & Teste de Alarme -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in">
+    <div class="glass w-full max-w-md rounded-3xl border border-white/15 shadow-2xl overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Configurações & Alarme</h3>
+        <button id="btn-close-settings" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 flex flex-col gap-4">
+        <!-- Teste de Som -->
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-white">Som do Alarme</p>
+            <p class="text-xs text-slate-400">Áudio sintetizado em tempo real</p>
+          </div>
+          <button id="btn-test-alarm" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 transition active:scale-95">
+            Testar Som
+          </button>
+        </div>
+
+        <!-- Permissão de Notificação -->
+        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-white">Notificações do Navegador</p>
+            <p id="notif-status-text" class="text-xs text-slate-400">Verificando status...</p>
+          </div>
+          <button id="btn-settings-notif" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition active:scale-95">
+            Permitir
+          </button>
+        </div>
+
+        <!-- Limpar Concluídas -->
+        <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-rose-200">Limpar Histórico</p>
+            <p class="text-xs text-rose-300/70">Remove tarefas concluídas</p>
+          </div>
+          <button id="btn-clear-completed" class="px-3.5 py-2 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-bold transition active:scale-95">
+            Limpar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ALARME DISPARANDO (Pulsante) -->
+  <div id="alarm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#141422] border-2 border-purple-500 p-6 text-center animate-pulse-glow flex flex-col items-center gap-4">
+      <div class="w-20 h-20 rounded-full bg-gradient-to-br from-rose-500 via-purple-600 to-blue-600 flex items-center justify-center shadow-xl">
+        <svg class="w-10 h-10 text-white animate-ring" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+      </div>
+
+      <div>
+        <span class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold uppercase tracking-widest border border-rose-500/30">
+          Alarme Disparando!
+        </span>
+        <h2 id="alarm-task-title" class="text-xl font-extrabold text-white mt-3 leading-snug">
+          Título da Tarefa
+        </h2>
+        <p id="alarm-task-info" class="text-sm text-purple-200/80 mt-1 font-mono">
+          12:00
+        </p>
+      </div>
+
+      <div class="w-full flex flex-col gap-2.5 mt-2">
+        <button id="btn-alarm-complete" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition active:scale-95">
+          Concluir Tarefa
+        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button data-snooze="5" class="btn-snooze py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition active:scale-95">
+            Soneca +5 min
+          </button>
+          <button data-snooze="10" class="btn-snooze py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition active:scale-95">
+            Soneca +10 min
+          </button>
+        </div>
+        <button id="btn-alarm-dismiss" class="text-xs text-slate-400 hover:text-slate-200 py-1 transition">
+          Silenciar por agora
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Feedback (substitui alert) -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2.5 rounded-2xl glass border border-purple-500/40 text-xs sm:text-sm font-medium text-white shadow-2xl flex items-center gap-2 whitespace-nowrap">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Mensagem</span>
+  </div>
+
+  <script>
+    /**
+     * ChronoFlow - Lógica Principal
+     * Gerenciamento de tarefas com recorrência personalizada, persistência localStorage
+     * e sistema de alarme em tempo real com Web Audio API + Notification API.
+     */
+
+    const STORAGE_KEY = 'chronoflow_tasks_v1';
+
+    // Mapeamento visual de categorias
+    const CATEGORIES = {
+      pessoal: { label: 'Pessoal', badge: 'bg-purple-500/20 text-purple-300 border-purple-500/30', dot: 'bg-purple-400' },
+      trabalho: { label: 'Trabalho', badge: 'bg-blue-500/20 text-blue-300 border-blue-500/30', dot: 'bg-blue-400' },
+      saude: { label: 'Saúde', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-400' },
+      casa: { label: 'Casa', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30', dot: 'bg-amber-400' },
+    };
+
+    // Estado da aplicação
+    let tasks = [];
+    let currentFilter = 'today';
+    let activeAlarmTask = null;
+    let alarmAudioInterval = null;
+    let audioCtx = null;
+
+    // --- Utilitários de Data/Hora ---
+    const pad = (n) => String(n).padStart(2, '0');
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function getCurrentTimeHM() {
+      const d = new Date();
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function parseTaskDateTime(dateStr, timeStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
+      return new Date(y, m - 1, d, hh, mm, 0, 0);
+    }
+
+    function formatDateBR(dateStr) {
+      const [y, m, d] = dateStr.split('-');
+      const today = getTodayISO();
+      const tomorrowObj = new Date();
+      tomorrowObj.setDate(tomorrowObj.getDate() + 1);
+      const tomorrow = `${tomorrowObj.getFullYear()}-${pad(tomorrowObj.getMonth() + 1)}-${pad(tomorrowObj.getDate())}`;
+
+      if (dateStr === today) return 'Hoje';
+      if (dateStr === tomorrow) return 'Amanhã';
+      return `${d}/${m}/${y}`;
+    }
+
+    function addDaysToDate(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    }
+
+    function addMonthsToDate(dateStr, months) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1 + months, d);
+      return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    }
+
+    function getRecurrenceLabel(task) {
+      switch (task.recurrence) {
+        case 'daily': return 'Diária';
+        case 'weekly': return 'Semanal';
+        case 'monthly': return 'Mensal';
+        case 'custom': return `A cada ${task.customDays || 2} dias`;
+        default: return '';
+      }
+    }
+
+    // --- Persistência ---
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          tasks = JSON.parse(raw);
+        } else {
+          // Exemplos iniciais para o usuário ver o visual funcionando imediatamente
+          const today = getTodayISO();
+          const now = new Date();
+          const inOneHour = new Date(now.getTime() + 60 * 60 * 1000);
+          tasks = [
+            {
+              id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+              title: 'Regar as plantas',
+              description: 'Exemplo de tarefa recorrente de 4 em 4 dias.',
+              date: today,
+              time: `${pad(inOneHour.getHours())}:${pad(inOneHour.getMinutes())}`,
+              reminderMinutes: 10,
+              category: 'casa',
+              recurrence: 'custom',
+              customDays: 4,
+              completed: false,
+              alarmTriggeredFor: null
+            },
+            {
+              id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + 1),
+              title: 'Beber água e alongar',
+              description: 'Pausa rápida para cuidar da saúde.',
+              date: today,
+              time: '18:00',
+              reminderMinutes: 0,
+              category: 'saude',
+              recurrence: 'daily',
+              customDays: 1,
+              completed: false,
+              alarmTriggeredFor: null
+            }
+          ];
+          saveTasks();
+        }
+      } catch (e) {
+        console.error('Erro ao carregar tarefas:', e);
+        tasks = [];
+      }
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (e) {
+        console.error('Erro ao salvar tarefas:', e);
+      }
+    }
+
+    // --- Toast (Feedback visual sem alert) ---
+    let toastTimer = null;
+    function showToast(msg, color = 'emerald') {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      const text = document.getElementById('toast-msg');
+      const colors = { emerald: 'bg-emerald-400', purple: 'bg-purple-400', rose: 'bg-rose-400', blue: 'bg-blue-400' };
+      dot.className = `w-2 h-2 rounded-full ${colors[color] || colors.emerald}`;
+      text.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // --- Web Audio API (Alarme Sintetizado) ---
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playAlarmChime() {
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = [880, 1174.66, 1318.51]; // Lá, Ré, Mi (som futurista agradável)
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.001, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.38);
+        });
+      } catch (e) {
+        console.warn('Falha ao reproduzir áudio:', e);
+      }
+    }
+
+    function startAlarmSoundLoop() {
+      stopAlarmSoundLoop();
+      playAlarmChime();
+      alarmAudioInterval = setInterval(playAlarmChime, 2200);
+    }
+
+    function stopAlarmSoundLoop() {
+      if (alarmAudioInterval) {
+        clearInterval(alarmAudioInterval);
+        alarmAudioInterval = null;
+      }
+    }
+
+    // --- Notificações do Navegador ---
+    function updateNotificationUI() {
+      const banner = document.getElementById('status-banner');
+      const statusText = document.getElementById('notif-status-text');
+      const btnSettings = document.getElementById('btn-settings-notif');
+
+      if (!('Notification' in window)) {
+        banner.classList.add('hidden');
+        statusText.textContent = 'Não suportado neste navegador';
+        btnSettings.disabled = true;
+        btnSettings.classList.add('opacity-50');
+        return;
+      }
+
+      if (Notification.permission === 'granted') {
+        banner.classList.add('hidden');
+        statusText.textContent = 'Ativadas com sucesso';
+        btnSettings.textContent = 'Ativas';
+        btnSettings.classList.remove('bg-purple-600');
+        btnSettings.classList.add('bg-emerald-600');
+      } else if (Notification.permission === 'denied') {
+        banner.classList.add('hidden');
+        statusText.textContent = 'Bloqueadas nas configurações';
+        btnSettings.textContent = 'Bloqueado';
+      } else {
+        banner.classList.remove('hidden');
+        statusText.textContent = 'Aguardando permissão';
+      }
+    }
+
+    function requestNotificationPermission() {
+      if (!('Notification' in window)) return;
+      initAudio();
+      Notification.requestPermission().then(() => {
+        updateNotificationUI();
+        if (Notification.permission === 'granted') {
+          showToast('Notificações ativadas!');
+        }
+      });
+    }
+
+    function sendBrowserNotification(task) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`⏰ ${task.title}`, {
+            body: `${formatDateBR(task.date)} às ${task.time}${task.description ? ' — ' + task.description : ''}`,
+            tag: task.id,
+          });
+        } catch (e) {}
+      }
+    }
+
+    // --- Verificação em Tempo Real de Alarmes ---
+    function checkAlarms() {
+      const now = new Date();
+      const nowMs = now.getTime();
+
+      for (const task of tasks) {
+        if (task.completed) continue;
+        const target = parseTaskDateTime(task.date, task.time);
+        const reminderMs = (Number(task.reminderMinutes) || 0) * 60 * 1000;
+        const triggerTimeMs = target.getTime() - reminderMs;
+        const triggerKey = `${task.date}_${task.time}_${task.reminderMinutes}`;
+
+        // Dispara se estiver na janela de 60 segundos do horário alvo e ainda não tiver disparado
+        if (nowMs >= triggerTimeMs && nowMs - triggerTimeMs < 60000 && task.alarmTriggeredFor !== triggerKey) {
+          task.alarmTriggeredFor = triggerKey;
+          saveTasks();
+          triggerAlarmModal(task);
+          break;
+        }
+      }
+    }
+
+    function triggerAlarmModal(task) {
+      activeAlarmTask = task;
+      document.getElementById('alarm-task-title').textContent = task.title;
+      const reminderNote = task.reminderMinutes > 0 ? ` • Aviso de ${task.reminderMinutes} min antes` : '';
+      document.getElementById('alarm-task-info').textContent = `${formatDateBR(task.date)} às ${task.time}${reminderNote}`;
+      const modal = document.getElementById('alarm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      startAlarmSoundLoop();
+      sendBrowserNotification(task);
+    }
+
+    function closeAlarmModal() {
+      stopAlarmSoundLoop();
+      const modal = document.getElementById('alarm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeAlarmTask = null;
+    }
+
+    function snoozeActiveAlarm(minutes) {
+      if (!activeAlarmTask) return;
+      const task = tasks.find(t => t.id === activeAlarmTask.id);
+      if (task) {
+        const dt = new Date(Date.now() + minutes * 60000);
+        task.date = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+        task.time = `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+        task.reminderMinutes = 0;
+        task.alarmTriggeredFor = null;
+        saveTasks();
+        render();
+        showToast(`Soneca ativada: +${minutes} min`, 'blue');
+      }
+      closeAlarmModal();
+    }
+
+    // --- Concluir Tarefa (com lógica de recorrência automática) ---
+    function toggleCompleteTask(taskId) {
+      const idx = tasks.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
+      const task = tasks[idx];
+
+      if (!task.completed && task.recurrence && task.recurrence !== 'none') {
+        // Tarefa recorrente: avança a data e cria registro concluído opcional
+        let nextDate = task.date;
+        if (task.recurrence === 'daily') nextDate = addDaysToDate(task.date, 1);
+        else if (task.recurrence === 'weekly') nextDate = addDaysToDate(task.date, 7);
+        else if (task.recurrence === 'monthly') nextDate = addMonthsToDate(task.date, 1);
+        else if (task.recurrence === 'custom') nextDate = addDaysToDate(task.date, Math.max(1, Number(task.customDays) || 1));
+
+        // Salva no histórico como concluída
+        const historyItem = {
+          ...task,
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+          completed: true,
+          recurrence: 'none',
+          completedAt: new Date().toISOString()
+        };
+        tasks.push(historyItem);
+
+        // Reagenda a tarefa principal para a próxima ocorrência
+        task.date = nextDate;
+        task.alarmTriggeredFor = null;
+        saveTasks();
+        render();
+        showToast(`Reagendada para ${formatDateBR(nextDate)} às ${task.time}`, 'purple');
+      } else {
+        task.completed = !task.completed;
+        if (task.completed) task.completedAt = new Date().toISOString();
+        saveTasks();
+        render();
+        showToast(task.completed ? 'Tarefa concluída!' : 'Tarefa reaberta', task.completed ? 'emerald' : 'blue');
+      }
+    }
+
+    function deleteTask(taskId) {
+      tasks = tasks.filter(t => t.id !== taskId);
+      saveTasks();
+      render();
+      showToast('Tarefa excluída', 'rose');
+    }
+
+    // --- Renderização da Interface ---
+    function updateClockAndDate() {
+      const now = new Date();
+      document.getElementById('digital-clock').textContent =
+        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      document.getElementById('header-date').textContent =
+        now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    function render() {
+      const container = document.getElementById('tasks-container');
+      const emptyState = document.getElementById('empty-state');
+      const today = getTodayISO();
+      const now = new Date();
+
+      // Atualizar estilo dos filtros
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isActive = btn.dataset.filter === currentFilter;
+        btn.className = isActive
+          ? 'filter-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold whitespace-nowrap transition active:scale-95 bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg shadow-purple-500/25'
+          : 'filter-btn px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95 glass text-slate-300 hover:text-white';
+      });
+
+      // Estatísticas
+      const todayAll = tasks.filter(t => t.date === today);
+      const todayDone = todayAll.filter(t => t.completed).length;
+      const pendingCount = tasks.filter(t => !t.completed).length;
+      const overdueCount = tasks.filter(t => !t.completed && parseTaskDateTime(t.date, t.time) < now).length;
+      const recurringCount = tasks.filter(t => !t.completed && t.recurrence !== 'none').length;
+
+      const percent = todayAll.length > 0 ? Math.round((todayDone / todayAll.length) * 100) : 0;
+      document.getElementById('progress-title').textContent = `${todayDone} de ${todayAll.length} tarefas`;
+      document.getElementById('progress-percent').textContent = `${percent}%`;
+      document.getElementById('progress-bar').style.width = `${percent}%`;
+      document.getElementById('stat-pending').textContent = pendingCount;
+      document.getElementById('stat-overdue').textContent = overdueCount;
+      document.getElementById('stat-recurring').textContent = recurringCount;
+
+      // Filtragem
+      let filtered = tasks.filter(t => {
+        const isOverdue = !t.completed && parseTaskDateTime(t.date, t.time) < now;
+        if (currentFilter === 'today') return t.date === today && !t.completed;
+        if (currentFilter === 'upcoming') return t.date > today && !t.completed;
+        if (currentFilter === 'overdue') return isOverdue;
+        if (currentFilter === 'completed') return t.completed;
+        return true; // 'all'
+      });
+
+      // Ordenar por data/hora
+      filtered.sort((a, b) => {
+        if (a.completed !== b.completed) return a.completed ? 1 : -1;
+        return parseTaskDateTime(a.date, a.time) - parseTaskDateTime(b.date, b.time);
+      });
+
+      container.innerHTML = '';
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(task => {
+        const cat = CATEGORIES[task.category] || CATEGORIES.pessoal;
+        const isOverdue = !task.completed && parseTaskDateTime(task.date, task.time) < now;
+        const recLabel = getRecurrenceLabel(task);
+
+        const card = document.createElement('div');
+        card.className = `glass-card rounded-3xl p-4 flex items-start gap-3.5 ${task.completed ? 'opacity-60' : ''} ${isOverdue ? 'border-rose-500/40' : ''}`;
+
+        card.innerHTML = `
+          <!-- Botão Check -->
+          <button data-action="toggle" data-id="${task.id}" aria-label="Concluir tarefa"
+            class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition active:scale-90
+            ${task.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-purple-400/70 hover:border-purple-300 hover:bg-purple-500/20'}">
+            ${task.completed ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+          </button>
+
+          <!-- Conteúdo -->
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm sm:text-base font-bold leading-snug break-words ${task.completed ? 'line-through text-slate-400' : 'text-white'}">
+                ${escapeHtml(task.title)}
+              </h3>
+              <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border shrink-0 ${cat.badge}">
+                ${cat.label}
+              </span>
+            </div>
+
+            ${task.description ? `<p class="text-xs text-slate-400 mt-1 line-clamp-2">${escapeHtml(task.description)}</p>` : ''}
+
+            <!-- Metadados (Data, Hora, Recorrência, Aviso) -->
+            <div class="flex flex-wrap items-center gap-2 mt-3 text-[11px] font-medium">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-black/35 border border-white/5 ${isOverdue ? 'text-rose-400 border-rose-500/30' : 'text-cyan-300'} font-mono">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                ${formatDateBR(task.date)} • ${task.time}
+              </span>
+
+              ${recLabel ? `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-purple-500/15 border border-purple-500/25 text-purple-300">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                  ${recLabel}
+                </span>
+              ` : ''}
+
+              ${task.reminderMinutes > 0 ? `
+                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-white/5 text-slate-300">
+                  🔔 -${task.reminderMinutes}m
+                </span>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Ações (Editar / Excluir) -->
+          <div class="flex flex-col gap-1 shrink-0">
+            <button data-action="edit" data-id="${task.id}" title="Editar data, hora e detalhes"
+              class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-blue-300 transition active:scale-90">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </button>
+            <button data-action="delete" data-id="${task.id}" title="Excluir tarefa"
+              class="p-2 rounded-xl hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition active:scale-90">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- Controle de Modais ---
+    const taskModal = document.getElementById('task-modal');
+    const settingsModal = document.getElementById('settings-modal');
+    const recurrenceSelect = document.getElementById('task-recurrence');
+    const customDaysWrapper = document.getElementById('custom-days-wrapper');
+
+    function openTaskModal(task = null) {
+      initAudio();
+      document.getElementById('task-form').reset();
+      if (task) {
+        document.getElementById('modal-title').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span> Editar Tarefa`;
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-title').value = task.title;
+        document.getElementById('task-desc').value = task.description || '';
+        document.getElementById('task-date').value = task.date;
+        document.getElementById('task-time').value = task.time;
+        document.getElementById('task-reminder').value = String(task.reminderMinutes || 0);
+        document.getElementById('task-category').value = task.category || 'pessoal';
+        document.getElementById('task-recurrence').value = task.recurrence || 'none';
+        document.getElementById('task-custom-days').value = task.customDays || 4;
+      } else {
+        document.getElementById('modal-title').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span> Nova Tarefa`;
+        document.getElementById('task-id').value = '';
+        document.getElementById('task-date').value = getTodayISO();
+        document.getElementById('task-time').value = getCurrentTimeHM();
+        document.getElementById('task-reminder').value = '0';
+        document.getElementById('task-category').value = 'pessoal';
+        document.getElementById('task-recurrence').value = 'none';
+        document.getElementById('task-custom-days').value = '4';
+      }
+      customDaysWrapper.classList.toggle('hidden', recurrenceSelect.value !== 'custom');
+      taskModal.classList.remove('hidden');
+      taskModal.classList.add('flex');
+      setTimeout(() => document.getElementById('task-title').focus(), 100);
+    }
+
+    function closeTaskModal() {
+      taskModal.classList.add('hidden');
+      taskModal.classList.remove('flex');
+    }
+
+    // --- Event Listeners ---
+    document.getElementById('fab-add').addEventListener('click', () => openTaskModal());
+    document.getElementById('btn-close-modal').addEventListener('click', closeTaskModal);
+    document.getElementById('btn-cancel-modal').addEventListener('click', closeTaskModal);
+
+    recurrenceSelect.addEventListener('change', () => {
+      customDaysWrapper.classList.toggle('hidden', recurrenceSelect.value !== 'custom');
+    });
+
+    document.getElementById('task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('task-id').value;
+      const data = {
+        title: document.getElementById('task-title').value.trim(),
+        description: document.getElementById('task-desc').value.trim(),
+        date: document.getElementById('task-date').value,
+        time: document.getElementById('task-time').value,
+        reminderMinutes: Number(document.getElementById('task-reminder').value) || 0,
+        category: document.getElementById('task-category').value,
+        recurrence: document.getElementById('task-recurrence').value,
+        customDays: Math.max(1, Number(document.getElementById('task-custom-days').value) || 1),
+      };
+
+      if (id) {
+        const idx = tasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          tasks[idx] = { ...tasks[idx], ...data, alarmTriggeredFor: null };
+          showToast('Tarefa atualizada!');
+        }
+      } else {
+        tasks.push({
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          ...data,
+          completed: false,
+          alarmTriggeredFor: null
+        });
+        showToast('Tarefa criada com sucesso!');
+      }
+      saveTasks();
+      render();
+      closeTaskModal();
+    });
+
+    // Delegação de eventos na lista de tarefas
+    document.getElementById('tasks-container').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      if (action === 'toggle') toggleCompleteTask(id);
+      if (action === 'delete') deleteTask(id);
+      if (action === 'edit') {
+        const task = tasks.find(t => t.id === id);
+        if (task) openTaskModal(task);
+      }
+    });
+
+    // Filtros
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    // Configurações
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      updateNotificationUI();
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    });
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    });
+    document.getElementById('btn-test-alarm').addEventListener('click', () => {
+      playAlarmChime();
+      showToast('Tocando som de alarme!', 'blue');
+    });
+    document.getElementById('btn-enable-notif').addEventListener('click', requestNotificationPermission);
+    document.getElementById('btn-settings-notif').addEventListener('click', requestNotificationPermission);
+    document.getElementById('btn-clear-completed').addEventListener('click', () => {
+      tasks = tasks.filter(t => !t.completed);
+      saveTasks();
+      render();
+      showToast('Histórico de concluídas limpo', 'rose');
+    });
+
+    // Ações do Modal de Alarme
+    document.getElementById('btn-alarm-complete').addEventListener('click', () => {
+      if (activeAlarmTask) toggleCompleteTask(activeAlarmTask.id);
+      closeAlarmModal();
+    });
+    document.getElementById('btn-alarm-dismiss').addEventListener('click', closeAlarmModal);
+    document.querySelectorAll('.btn-snooze').forEach(btn => {
+      btn.addEventListener('click', () => snoozeActiveAlarm(Number(btn.dataset.snooze)));
+    });
+
+    // Fechar modais clicando fora
+    taskModal.addEventListener('click', (e) => { if (e.target === taskModal) closeTaskModal(); });
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      }
+    });
+
+    // Inicialização
+    window.addEventListener('load', () => {
+      loadTasks();
+      updateClockAndDate();
+      updateNotificationUI();
+      render();
+      setInterval(() => {
+        updateClockAndDate();
+        checkAlarms();
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
+```
